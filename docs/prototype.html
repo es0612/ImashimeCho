@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いましめ帳 試作</title>
+<meta name="claude:search" content="失敗した買い物の教訓を貯めておき、次に似た物を買おうとした瞬間に自分の戒めを出す iPhone アプリの試作画面。買う前チェック・戒めを足す・戒め帳の 3 画面をタップで切り替えて触れる。紺と朱色の、手帳ふうのモックアップ。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe6,#14171f);--ink:light-dark(#1b2233,#eef0f5);--card:light-dark(#fffdf8,#1f2430);--shu:#d9452b;--ai:#26406b;--ok:#2f8a5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1120px;margin:auto;padding:28px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:32px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.1;margin:.2em 0 .3em;font-weight:800;letter-spacing:.02em}
+h1 em{font-style:normal;color:var(--shu)}
+.lead{font-size:18px;max-width:34em}
+.src{background:var(--card);border-left:5px solid var(--shu);padding:10px 14px;border-radius:10px;font-size:14px}
+a{color:var(--shu)}
+dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px 14px;margin:20px 0;background:var(--card);padding:18px;border-radius:16px}
+@media(max-width:520px){dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:8px}}
+dt{font-weight:800}dd{margin:0}
+dd ul{margin:0;padding-left:1.1em}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:9px;background:var(--ai);color:#fff}
+.next{background:var(--ai);color:#fff;padding:16px 18px;border-radius:16px}
+.next b{display:block;font-size:18px}
+.small{font-size:13px;opacity:.75}
+.phone{background:#0d0f14;border-radius:44px;padding:12px;box-shadow:0 20px 40px #0004;position:sticky;top:16px}
+.screen{background:#f7f4ec;color:#1b2233;border-radius:34px;overflow:hidden;min-height:660px;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;padding:14px 22px 0;font-size:13px;font-weight:800}
+.view{flex:1;padding:12px 18px;display:none;overflow:auto;max-height:560px}.view.on{display:block}
+.view h2{font-size:22px;margin:6px 0 10px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid #cfc7b5;border-radius:12px;background:#fff;color:#1b2233}
+textarea{min-height:56px;resize:vertical}
+label{display:block;font-size:13px;font-weight:800;margin:10px 0 4px;color:#4a5160}
+.hit{position:relative;background:#fff;border-radius:14px;padding:12px 14px 12px 14px;margin:10px 0;border:2px solid var(--shu)}
+.hit .stamp{position:absolute;top:-10px;right:10px;background:var(--shu);color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:8px;transform:rotate(3deg)}
+.hit b{display:block;font-size:17px}
+.hit .why{font-size:13px;color:#5a6070;margin-top:4px}
+.none{background:#fff;border-radius:14px;padding:14px;color:#5a6070;margin:10px 0}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.btn{font:inherit;font-weight:800;font-size:15px;border:0;border-radius:12px;min-height:48px;cursor:pointer;background:#e4dfd2;color:#1b2233}
+.btn.main{background:var(--ai);color:#fff}
+.btn.stop{background:var(--ok);color:#fff}
+.toast{background:#1b2233;color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;display:none}
+.row{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.row b{display:block}
+.row .rule{font-size:15px;margin:2px 0}
+.row .meta{font-size:12px;color:#5a6070;display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-block;background:#efe9db;border-radius:8px;padding:0 7px;font-size:12px;margin-right:4px}
+.score{color:var(--ok);font-weight:800}.miss{color:var(--shu);font-weight:800}
+nav{display:flex;border-top:1px solid #ddd5c3;background:#fffdf8}
+nav button{flex:1;font:inherit;font-size:13px;font-weight:800;background:none;border:0;padding:12px 0 18px;min-height:56px;cursor:pointer;color:#7d8391}
+nav button[aria-pressed=true]{color:var(--shu)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+</style></head><body>
+<main>
+<section>
+<p class="small">factory の毎日の試作 · 2026-12-20</p>
+<p class="src">出どころ: <a href="https://note.com/es0612swift/n/n87c200efc536">戒めはなぜ忘れるのか。イヤホン選びでまたやっちまって、足りないのは買う瞬間に思い出させる仕組みだと思った話</a>（note 2026-12-01 ／ stand.fm #437 2026-11-26）</p>
+<h1>いましめ帳<br><em>買う瞬間に、前の自分が止める</em></h1>
+<p class="lead">失敗した買い物の「次はこうする」を 1 行ずつ貯めておき、似た物を買おうとしたときに、その戒めを目の前に出すアプリ。</p>
+<dl>
+<dt>誰の何を</dt><dd>ガジェットなどを、レビューや綺麗な紹介ページに乗せられて買い、前と同じ失敗をくり返す人。失敗した後には思い出すのに、買う時には思い出せない</dd>
+<dt>なぜアプリ</dt><dd>メモ帳に書いても、買う瞬間にそのメモを開かない。買う物の名前を入れる（共有ボタンから送る）だけで、関係する戒めが出てくる入口が要る</dd>
+<dt>独自性</dt><dd>同じ失敗をくり返す人が、買う直前に「自分の過去の失敗から作ったルール」を突きつけられるのは、これだけ。似たアプリは「待つ時間」で止めるが、これは「前の自分の言葉」で止める</dd>
+<dt>すでにあるもの</dt><dd><span class="tag">似たものはあるが、ずらせる</span>
+<ul>
+<li><a href="https://apps.apple.com/us/app/-/id6756869800">Think Twice, Buy Once</a> … 欲しい物を入れて待つ時間を置く点は同じ。過去の失敗を記録して出す機能は、ページには書かれていない</li>
+<li><a href="https://apps.apple.com/ng/app/second-thoughts/id6756847420">Second Thoughts</a> … 考える期間・買った/やめたの記録・節約額は同じ方向。教訓を貯めて次の買い物に結びつける機能は書かれていない</li>
+<li><a href="https://apps.apple.com/tr/app/dont-buy-this/id6751094299">Don't Buy This</a> … 写真を撮ると買わない理由を出す。理由はアプリ側の冗談で、自分の過去の失敗から出すものではない</li>
+</ul>ずらす所: 「待つ」でなく「自分の失敗の教訓を、関係する物のときだけ出す」</dd>
+<dt>売り方</dt><dd>無料（戒め 10 件まで）＋ 無制限と共有ボタンからの入力の買い切り 480 円（仮）</dd>
+<dt>作る大きさ</dt><dd>画面 3 つ・データは端末だけ（SwiftData）。照合は戒めに付けたキーワードとの一致から始める。共有ボタン（Share Extension）は 2 版目。SwiftUI で 1〜2 週間の見込み（Claude の見積もり）</dd>
+<dt>既存アプリとの関係</dt><dd>子ども向け・家族向け・タイマーのどれとも重ならない。大人の自分用。よゆうメーター（自分の状態）とも、測るものが違う（こちらは買い物の判断）</dd>
+</dl>
+<div class="next"><b>良さげなら「作って」と返信してください</b>リポを作り、最初のイシューを 3〜5 本立てます。違うなら「なし」か一言。</div>
+<p class="small">右の画面は見た目の確認用の試作で、名前・値段・戒めの中身は仮のサンプルです。</p>
+</section>
+<div class="phone" aria-label="アプリの試作画面">
+<div class="screen">
+<div class="bar"><span>21:47</span><span>いましめ帳</span></div>
+
+<div class="view on" id="v0">
+<h2>買う前に</h2>
+<label for="q">何を買おうとしている？</label>
+<input id="q" value="Bluetooth のピンマイク">
+<p class="small" style="margin:6px 0 0">例: ワイヤレスイヤホン／スタンドマイク／ノイキャン</p>
+<div id="hits"></div>
+<div class="acts">
+<button class="btn stop" id="aStop">やめる</button>
+<button class="btn" id="aWait">寝かせる</button>
+<button class="btn main" id="aBuy">それでも買う</button>
+</div>
+<div class="toast" id="toast"></div>
+</div>
+
+<div class="view" id="v1">
+<h2>戒めを足す</h2>
+<label for="f1">何を買った？</label><input id="f1" value="首かけの Bluetooth マイク">
+<label for="f2">何が起きた？</label><textarea id="f2">配信で「前より音が悪い」と言われた</textarea>
+<label for="f3">次はこうする（1 行）</label><textarea id="f3">マイクとして使うなら有線か専用の受信機つきにする</textarea>
+<label for="f4">思い出すきっかけの言葉（、で区切る）</label><input id="f4" value="マイク、Bluetooth、配信">
+<div class="acts" style="grid-template-columns:1fr"><button class="btn main" id="add">戒め帳に入れる</button></div>
+<div class="toast" id="toast2"></div>
+</div>
+
+<div class="view" id="v2">
+<h2>戒め帳</h2>
+<p class="small" style="margin-top:0">守れた＝出てきて、やめた・寝かせた回数</p>
+<div id="list"></div>
+</div>
+
+<nav>
+<button id="t0" aria-pressed="true">買う前</button>
+<button id="t1" aria-pressed="false">足す</button>
+<button id="t2" aria-pressed="false">戒め帳</button>
+</nav>
+</div></div>
+</main>
+<script>{
+const rules=[
+ {item:"ワイヤレスのピンマイク",what:"話す声がこもり、聞き手に聞き返された",rule:"Bluetooth は聞く＋話すを同時にすると音が落ちる。マイクとしては買わない",keys:["bluetooth","マイク","ピンマイク","ワイヤレス"],kept:2,broke:1,when:"2026-11"},
+ {item:"紹介ページが綺麗だったイヤホン",what:"1 回試して引き出しへ",rule:"紹介ページでなく、自分と同じ使い方の人の声を 3 つ読んでから",keys:["イヤホン","ワイヤレス","ノイキャン","bluetooth"],kept:1,broke:0,when:"2026-08"},
+ {item:"大きいスタンドマイク",what:"机に置けず、結局前のを使う",rule:"置き場所の幅を測ってから買う",keys:["スタンド","マイク","机"],kept:0,broke:0,when:"2026-05"}
+];
+const $=i=>document.getElementById(i);
+const h=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>s.toLowerCase().replace(/\s/g,"");
+let shown=[];
+const match=()=>{const q=norm($("q").value);shown=rules.filter(r=>r.keys.some(k=>q.includes(norm(k))));
+ $("hits").innerHTML=shown.length?`<p class="small" style="margin:10px 0 0"><b style="color:var(--shu)">前の自分から ${shown.length} 件</b></p>`+shown.map(r=>`<div class="hit"><span class="stamp">前にやった</span><b>${h(r.rule)}</b><div class="why">${r.when}・${h(r.item)}：${h(r.what)}</div></div>`).join(""):`<div class="none">この物に関係する戒めは、まだありません。買ったあとで失敗したら「足す」から 1 行どうぞ。</div>`};
+const toast=(id,t)=>{const e=$(id);e.textContent=t;e.style.display="block"};
+$("q").addEventListener("input",match);match();
+$("aStop").onclick=()=>{shown.forEach(r=>r.kept++);toast("toast",shown.length?`守れました。戒め ${shown.length} 件の「守れた」が増えました`:"やめました");drawList()};
+$("aWait").onclick=()=>{shown.forEach(r=>r.kept++);toast("toast","3 日後にもう一度出します（試作では通知は出ません）");drawList()};
+$("aBuy").onclick=()=>{toast("toast","買う理由を 1 行残すと、1 か月後に「どうだった？」と聞きます");};
+$("add").onclick=()=>{const keys=$("f4").value.split(/[、,]/).map(s=>s.trim()).filter(Boolean);if(!$("f3").value.trim()){toast("toast2","「次はこうする」を 1 行入れてください");return}
+ rules.unshift({item:$("f1").value,what:$("f2").value,rule:$("f3").value,keys,kept:0,broke:0,when:"2026-12"});toast("toast2","入れました。「買う前」で言葉を入れると出てきます");match();drawList()};
+const drawList=()=>{$("list").innerHTML=rules.map(r=>`<div class="row"><b class="rule">${h(r.rule)}</b><div class="meta"><span>${r.when}・${h(r.item)}</span><span class="score">守れた ${r.kept}</span><span class="miss">またやった ${r.broke}</span></div><div style="margin-top:4px">${r.keys.map(k=>`<span class="chip">${h(k)}</span>`).join("")}</div></div>`).join("")};
+drawList();
+const show=n=>{[0,1,2].forEach(k=>{$("v"+k).classList.toggle("on",k===n);$("t"+k).setAttribute("aria-pressed",k===n)})};
+[0,1,2].forEach(k=>$("t"+k).addEventListener("click",()=>show(k)));
+}</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
