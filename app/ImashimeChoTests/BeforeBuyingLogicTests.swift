@@ -1,0 +1,86 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import ImashimeCho
+
+/// 「守れた」を数えるテスト用（SwiftData を使わない）
+private final class StubLesson: KeptCountable, LessonMatchable {
+    let triggerWords: [String]
+    var keptCount: Int
+
+    init(triggerWords: [String], keptCount: Int = 0) {
+        self.triggerWords = triggerWords
+        self.keptCount = keptCount
+    }
+}
+
+struct BeforeBuyingLogicTests {
+    @Test func やめると表示中の戒めの守れたがそれぞれ1増える() {
+        let a = StubLesson(triggerWords: ["マイク"], keptCount: 2)
+        let b = StubLesson(triggerWords: ["bluetooth"])
+        BeforeBuyingLogic.apply(.stop, to: [a, b])
+        #expect(a.keptCount == 3)
+        #expect(b.keptCount == 1)
+    }
+
+    @Test func 寝かせても表示中の戒めの守れたがそれぞれ1増える() {
+        let a = StubLesson(triggerWords: ["マイク"])
+        BeforeBuyingLogic.apply(.wait, to: [a])
+        #expect(a.keptCount == 1)
+    }
+
+    @Test func それでも買うは守れたを変えない() {
+        let a = StubLesson(triggerWords: ["マイク"], keptCount: 2)
+        BeforeBuyingLogic.apply(.buyAnyway, to: [a])
+        #expect(a.keptCount == 2)
+    }
+
+    @Test func 表示していない戒めは数えない() {
+        let mic = StubLesson(triggerWords: ["マイク"])
+        let chair = StubLesson(triggerWords: ["ゲーミングチェア"])
+        let shown = LessonMatcher.matching("スタンドマイク", in: [mic, chair])
+        BeforeBuyingLogic.apply(.stop, to: shown)
+        #expect(mic.keptCount == 1)
+        #expect(chair.keptCount == 0)
+    }
+
+    @Test func 合った件数の見出しと_合わないときの一言() {
+        #expect(BeforeBuyingLogic.matchSummary(count: 2) == "前の自分から 2 件")
+        #expect(BeforeBuyingLogic.noMatchMessage == "この物に関係する戒めは、まだありません")
+    }
+
+    @Test func 押したことが分かる一言を出す() {
+        #expect(BeforeBuyingLogic.message(for: .stop, shownCount: 2) == "やめました。戒め 2 件の「守れた」が増えました")
+        #expect(BeforeBuyingLogic.message(for: .stop, shownCount: 0) == "やめました")
+        #expect(BeforeBuyingLogic.message(for: .wait, shownCount: 1) == "寝かせました。戒め 1 件の「守れた」が増えました")
+        #expect(BeforeBuyingLogic.message(for: .buyAnyway, shownCount: 3) == "「それでも買う」を受け取りました")
+    }
+
+    @Test func やめる寝かせるの後は入力を空にし_それでも買うは残す() {
+        #expect(BeforeBuyingLogic.clearsInput(after: .stop))
+        #expect(BeforeBuyingLogic.clearsInput(after: .wait))
+        #expect(!BeforeBuyingLogic.clearsInput(after: .buyAnyway))
+    }
+}
+
+@MainActor
+struct BeforeBuyingWithSwiftDataTests {
+    @Test func 保存した戒めでも照合して守れたが増える() throws {
+        let container = try ModelContainer(for: Lesson.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let mic = Lesson(item: "ピンマイク", whatHappened: "声がこもった", rule: "マイクとしては買わない", triggerWords: ["マイク"])
+        let chair = Lesson(item: "椅子", whatHappened: "腰が痛い", rule: "座ってから買う", triggerWords: ["チェア"])
+        context.insert(mic)
+        context.insert(chair)
+        try context.save()
+
+        let lessons = try context.fetch(FetchDescriptor<Lesson>())
+        let shown = LessonMatcher.matching("Bluetooth のピンマイク", in: lessons)
+        BeforeBuyingLogic.apply(.wait, to: shown)
+        try context.save()
+
+        #expect(shown.count == 1)
+        #expect(mic.keptCount == 1)
+        #expect(chair.keptCount == 0)
+    }
+}
