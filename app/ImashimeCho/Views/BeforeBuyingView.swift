@@ -7,8 +7,13 @@ struct BeforeBuyingView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Lesson.createdAt, order: .reverse) private var lessons: [Lesson]
 
-    @State private var input = ""
+    @State private var input: String
     @State private var resultMessage: String?
+
+    /// `initialInput` はプレビューと画面の確認用（ふだんは空で始まる）
+    init(initialInput: String = "") {
+        _input = State(initialValue: initialInput)
+    }
 
     var body: some View {
         let shown = LessonMatcher.matching(input, in: lessons)
@@ -193,7 +198,7 @@ enum LessonSample {
 }
 
 #Preview {
-    BeforeBuyingView()
+    BeforeBuyingView(initialInput: "Bluetooth のピンマイク")
         .modelContainer(for: Lesson.self, inMemory: true)
 }
 #endif
