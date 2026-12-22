@@ -1,0 +1,62 @@
+import Foundation
+
+/// 「戒めを足す」画面で入力中の 1 件。保存できるかの判断と、きっかけの言葉の区切り方を持つ（SwiftData を使わずにテストできる）。
+/// 戒めの文は書いた人の言葉のまま使い、言い換えも補いもしない。
+struct LessonDraft: Equatable, Sendable {
+    /// 何を買った？
+    var item = ""
+    /// 何が起きた？
+    var whatHappened = ""
+    /// 次はこうする（1 行、必須）
+    var rule = ""
+    /// 思い出すきっかけの言葉（区切る前の、入力したままの文字列）
+    var triggerText = ""
+
+    /// 「次はこうする」が空のときに出す理由
+    static let missingRuleMessage = "「次はこうする」を 1 行入れてください"
+    /// きっかけの言葉が 1 つも無いときの注意（保存はできる）
+    static let missingTriggerMessage = "きっかけの言葉が無いと「買う前に」では出てきません"
+    /// 保存したあとの一言
+    static let savedMessage = "入れました。「買う前に」で言葉を入れると出てきます"
+    /// きっかけの言葉が無いまま保存したあとの一言
+    static let savedWithoutTriggerMessage = "入れました。\(missingTriggerMessage)"
+
+    /// 保存する「次はこうする」。改行は空白にして 1 行にする
+    var cleanedRule: String {
+        rule
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    var canSave: Bool { !cleanedRule.isEmpty }
+
+    /// 保存するきっかけの言葉
+    var triggerWords: [String] { Self.splitTriggerWords(triggerText) }
+
+    /// 「、」「,」「，」と改行で区切り、前後の空白を除く。空の言葉は捨てる。
+    /// 照合で同じとみなす言葉（大文字小文字・全角半角・空白の違い）は、先に書いたほうだけを残す。
+    static func splitTriggerWords(_ text: String) -> [String] {
+        var seen: Set<String> = []
+        return text
+            .components(separatedBy: CharacterSet(charactersIn: "、,，").union(.newlines))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { word in
+                let key = LessonMatcher.normalize(word)
+                return !key.isEmpty && seen.insert(key).inserted
+            }
+    }
+
+    /// 保存する戒めを作る。「次はこうする」が空なら作らない（nil）
+    func makeLesson(createdAt: Date) -> Lesson? {
+        guard canSave else { return nil }
+        return Lesson(
+            item: item.trimmingCharacters(in: .whitespacesAndNewlines),
+            whatHappened: whatHappened.trimmingCharacters(in: .whitespacesAndNewlines),
+            rule: cleanedRule,
+            triggerWords: triggerWords,
+            createdAt: createdAt
+        )
+    }
+}
