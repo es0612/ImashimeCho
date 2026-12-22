@@ -71,13 +71,18 @@ struct BeforeBuyingView: View {
             .background(TechoPalette.background)
             .foregroundStyle(TechoPalette.ink)
             .navigationTitle("買う前に")
-            #if DEBUG
             .toolbar {
-                if lessons.isEmpty {
-                    Button("見本を入れる") { LessonSample.insert(into: modelContext) }
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink("戒めを足す") { AddLessonView() }
                 }
+                #if DEBUG
+                ToolbarItem(placement: .cancellationAction) {
+                    if lessons.isEmpty {
+                        Button("見本を入れる") { LessonSample.insert(into: modelContext) }
+                    }
+                }
+                #endif
             }
-            #endif
         }
     }
 
