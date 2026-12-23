@@ -12,10 +12,7 @@ struct AddLessonView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                field("何を買った？", example: "例: 首かけの Bluetooth マイク", text: $draft.item)
-                field("何が起きた？", example: "例: 配信で「前より音が悪い」と言われた", text: $draft.whatHappened)
-                field("次はこうする（1 行）", example: "例: マイクは有線を選ぶ", text: $draft.rule)
-                field("思い出すきっかけの言葉（、で区切る）", example: "例: マイク、Bluetooth、配信", text: $draft.triggerText)
+                LessonFields(draft: $draft)
 
                 Button(action: save) {
                     Text("戒め帳に入れる")
@@ -46,21 +43,6 @@ struct AddLessonView: View {
         .onChange(of: draft) { _, newValue in
             // 次を書き始めたら前の一言は消す（保存して空にしたときは残す）
             if newValue != LessonDraft() { message = nil }
-        }
-    }
-
-    private func field(_ title: String, example: String, text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.subheadline.bold())
-                .foregroundStyle(TechoPalette.label)
-            TextField(example, text: text, axis: .vertical)
-                .textFieldStyle(.plain)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.card))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(TechoPalette.fieldBorder, lineWidth: 2))
-                .accessibilityLabel(title)
         }
     }
 
