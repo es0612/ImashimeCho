@@ -75,6 +75,9 @@ struct BeforeBuyingView: View {
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink("戒めを足す") { AddLessonView() }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink("戒め帳") { LessonBookView() }
+                }
                 #if DEBUG
                 ToolbarItem(placement: .cancellationAction) {
                     if lessons.isEmpty {

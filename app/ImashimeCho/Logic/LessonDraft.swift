@@ -60,3 +60,27 @@ struct LessonDraft: Equatable, Sendable {
         )
     }
 }
+
+extension LessonDraft {
+    /// 保存した戒めを直すときの入力。きっかけの言葉は「、」でつなぎ直す
+    init(lesson: Lesson) {
+        self.init(
+            item: lesson.item,
+            whatHappened: lesson.whatHappened,
+            rule: lesson.rule,
+            triggerText: lesson.triggerWords.joined(separator: "、")
+        )
+    }
+
+    /// 直した内容を戒めに写す。回数と作った日は変えない。「次はこうする」が空なら何も変えず false を返す
+    @discardableResult
+    func apply(to lesson: Lesson) -> Bool {
+        // 整え方を足すときと同じにするため、いったん戒めを作ってから写す
+        guard let edited = makeLesson(createdAt: lesson.createdAt) else { return false }
+        lesson.item = edited.item
+        lesson.whatHappened = edited.whatHappened
+        lesson.rule = edited.rule
+        lesson.triggerWords = edited.triggerWords
+        return true
+    }
+}
