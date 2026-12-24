@@ -49,6 +49,17 @@ struct BeforeBuyingLogicTests {
         #expect(BeforeBuyingLogic.noMatchMessage == "この物に関係する戒めは、まだありません")
     }
 
+    @Test func 戒めが0件なら_入力に関係なく足す案内を出す() {
+        #expect(BeforeBuyingLogic.guidance(lessonCount: 0, input: "", shownCount: 0) == .addFirstLesson)
+        #expect(BeforeBuyingLogic.guidance(lessonCount: 0, input: "マイク", shownCount: 0) == .addFirstLesson)
+    }
+
+    @Test func 戒めがあれば_入力と合った件数で出し分ける() {
+        #expect(BeforeBuyingLogic.guidance(lessonCount: 1, input: " \u{3000}\n", shownCount: 0) == .nothing)
+        #expect(BeforeBuyingLogic.guidance(lessonCount: 1, input: "椅子", shownCount: 0) == .noMatch)
+        #expect(BeforeBuyingLogic.guidance(lessonCount: 3, input: "マイク", shownCount: 2) == .matches)
+    }
+
     @Test func 押したことが分かる一言を出す() {
         #expect(BeforeBuyingLogic.message(for: .stop, shownCount: 2) == "やめました。戒め 2 件の「守れた」が増えました")
         #expect(BeforeBuyingLogic.message(for: .stop, shownCount: 0) == "やめました")
@@ -63,8 +74,34 @@ struct BeforeBuyingLogicTests {
     }
 }
 
+struct AppTabTests {
+    @Test func 起動は買う前にで_タブは試作と同じ並び() {
+        #expect(AppTab.initial == .beforeBuying)
+        #expect(AppTab.allCases.map(\.title) == ["買う前に", "戒めを足す", "戒め帳"])
+    }
+}
+
 @MainActor
 struct BeforeBuyingWithSwiftDataTests {
+    @Test func 最初の1件を足すと_案内が消えてすぐ照合に出る() throws {
+        let container = try ModelContainer(for: Lesson.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+
+        func guidance(for input: String) throws -> BeforeBuyingGuidance {
+            let lessons = try context.fetch(FetchDescriptor<Lesson>())
+            let shown = LessonMatcher.matching(input, in: lessons)
+            return BeforeBuyingLogic.guidance(lessonCount: lessons.count, input: input, shownCount: shown.count)
+        }
+        #expect(try guidance(for: "ピンマイク") == .addFirstLesson)
+
+        let lesson = try #require(LessonDraft(rule: "有線を選ぶ", triggerText: "マイク").makeLesson(createdAt: .now))
+        context.insert(lesson)
+        try context.save()
+
+        #expect(try guidance(for: "ピンマイク") == .matches)
+        #expect(try guidance(for: "椅子") == .noMatch)
+    }
+
     @Test func 保存した戒めでも照合して守れたが増える() throws {
         let container = try ModelContainer(for: Lesson.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = container.mainContext
