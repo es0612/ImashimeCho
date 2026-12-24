@@ -10,9 +10,13 @@ struct BeforeBuyingView: View {
     @State private var input: String
     @State private var resultMessage: String?
 
+    /// 戒めが 1 件も無いときの案内で「戒めを足す」を押したときに呼ぶ
+    private let onAddLesson: () -> Void
+
     /// `initialInput` はプレビューと画面の確認用（ふだんは空で始まる）
-    init(initialInput: String = "") {
+    init(initialInput: String = "", onAddLesson: @escaping () -> Void) {
         _input = State(initialValue: initialInput)
+        self.onAddLesson = onAddLesson
     }
 
     var body: some View {
@@ -37,20 +41,23 @@ struct BeforeBuyingView: View {
                             }
                     }
 
-                    if !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        if shown.isEmpty {
-                            Text(BeforeBuyingLogic.noMatchMessage)
-                                .foregroundStyle(TechoPalette.subInk)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
-                        } else {
-                            Text(BeforeBuyingLogic.matchSummary(count: shown.count))
-                                .font(.subheadline.bold())
-                                .foregroundStyle(TechoPalette.shu)
-                            ForEach(shown) { lesson in
-                                LessonHitCard(lesson: lesson)
-                            }
+                    switch BeforeBuyingLogic.guidance(lessonCount: lessons.count, input: input, shownCount: shown.count) {
+                    case .addFirstLesson:
+                        firstLessonCard
+                    case .nothing:
+                        EmptyView()
+                    case .noMatch:
+                        Text(BeforeBuyingLogic.noMatchMessage)
+                            .foregroundStyle(TechoPalette.subInk)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
+                    case .matches:
+                        Text(BeforeBuyingLogic.matchSummary(count: shown.count))
+                            .font(.subheadline.bold())
+                            .foregroundStyle(TechoPalette.shu)
+                        ForEach(shown) { lesson in
+                            LessonHitCard(lesson: lesson)
                         }
                     }
 
@@ -71,22 +78,36 @@ struct BeforeBuyingView: View {
             .background(TechoPalette.background)
             .foregroundStyle(TechoPalette.ink)
             .navigationTitle("買う前に")
+            #if DEBUG
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    NavigationLink("戒めを足す") { AddLessonView() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    NavigationLink("戒め帳") { LessonBookView() }
-                }
-                #if DEBUG
                 ToolbarItem(placement: .cancellationAction) {
                     if lessons.isEmpty {
                         Button("見本を入れる") { LessonSample.insert(into: modelContext) }
                     }
                 }
-                #endif
             }
+            #endif
         }
+    }
+
+    /// 戒めがまだ 1 件も無いときの案内
+    private var firstLessonCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(BeforeBuyingLogic.firstLessonMessage)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: onAddLesson) {
+                Text(AppTab.addLesson.title)
+                    .font(.body.bold())
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .padding(.horizontal, 6)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.shu))
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
     }
 
     /// やめる・寝かせる・それでも買う。大きい文字では縦に並べる
@@ -206,7 +227,7 @@ enum LessonSample {
 }
 
 #Preview {
-    BeforeBuyingView(initialInput: "Bluetooth のピンマイク")
+    BeforeBuyingView(initialInput: "Bluetooth のピンマイク") {}
         .modelContainer(for: Lesson.self, inMemory: true)
 }
 #endif
