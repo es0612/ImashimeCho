@@ -126,11 +126,11 @@
 				};
 			};
 			buildConfigurationList = 98022F6561422880FFEBE486 /* Build configuration list for PBXProject "ImashimeCho" */;
-			developmentRegion = en;
+			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
-				en,
+				ja,
 			);
 			mainGroup = C275C1465E92BFA81A128438;
 			minimizedProjectReferenceProxies = 1;
