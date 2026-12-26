@@ -9,6 +9,7 @@ struct BeforeBuyingView: View {
 
     @State private var input: String
     @State private var resultMessage: String?
+    @FocusState private var isInputFocused: Bool
 
     /// 戒めが 1 件も無いときの案内で「戒めを足す」を押したときに呼ぶ
     private let onAddLesson: () -> Void
@@ -30,6 +31,8 @@ struct BeforeBuyingView: View {
                             .font(.subheadline.bold())
                             .foregroundStyle(TechoPalette.label)
                         TextField("例: ワイヤレスイヤホン", text: $input)
+                            .focused($isInputFocused)
+                            .submitLabel(.done)
                             .textFieldStyle(.plain)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
@@ -75,9 +78,19 @@ struct BeforeBuyingView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
             }
+            // 戒めが 3 件出るとボタンがキーボードの裏に隠れるので、下へ引いても閉じられるようにする（#16）
+            .scrollDismissesKeyboard(.interactively)
             .background(TechoPalette.background)
             .foregroundStyle(TechoPalette.ink)
             .navigationTitle("買う前に")
+            .toolbar {
+                // キーボードの上に「閉じる」を置き、やめる・寝かせる・それでも買うに届くようにする（#16、もやほり帳の「残す」と同じ形）
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("閉じる") { isInputFocused = false }
+                        .accessibilityLabel("キーボードを閉じる")
+                }
+            }
             #if DEBUG
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -141,6 +154,7 @@ struct BeforeBuyingView: View {
     }
 
     private func decide(_ decision: BeforeBuyingDecision, shown: [Lesson]) {
+        isInputFocused = false
         BeforeBuyingLogic.apply(decision, to: shown)
         try? modelContext.save()
         let message = BeforeBuyingLogic.message(for: decision, shownCount: shown.count)
