@@ -182,10 +182,12 @@ private struct LessonHitCard: View {
             Text(lesson.rule)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("\(lesson.item)：\(lesson.whatHappened)")
-                .font(.footnote)
-                .foregroundStyle(TechoPalette.subInk)
-                .fixedSize(horizontal: false, vertical: true)
+            if let detail = BeforeBuyingLogic.detailText(item: lesson.item, whatHappened: lesson.whatHappened) {
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(TechoPalette.subInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text("守れた \(lesson.keptCount)")
                 .font(.footnote.bold())
                 .foregroundStyle(TechoPalette.ok)
@@ -196,7 +198,9 @@ private struct LessonHitCard: View {
         .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(TechoPalette.shu, lineWidth: 2))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("前にやった。\(lesson.rule)。\(lesson.item)、\(lesson.whatHappened)。守れた \(lesson.keptCount) 回")
+        .accessibilityLabel(BeforeBuyingLogic.hitAccessibilityLabel(
+            rule: lesson.rule, item: lesson.item, whatHappened: lesson.whatHappened, kept: lesson.keptCount
+        ))
     }
 }
 

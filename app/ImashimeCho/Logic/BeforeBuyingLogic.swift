@@ -47,6 +47,24 @@ enum BeforeBuyingLogic {
         "前の自分から \(count) 件"
     }
 
+    /// 合った戒めのカードの 2 行目（例「マイク：音が悪い」）。
+    /// 「何を買った」「何が起きた」は空のまま保存できるので、空の部分は区切りごと省く。両方空なら nil（行を出さない。#14）
+    static func detailText(item: String, whatHappened: String) -> String? {
+        joined([item, whatHappened], separator: "：")
+    }
+
+    /// カードの VoiceOver の読み上げ（例「前にやった。有線を選ぶ。マイク、音が悪い。守れた 2 回」）
+    static func hitAccessibilityLabel(rule: String, item: String, whatHappened: String, kept: Int) -> String {
+        let detail = joined([item, whatHappened], separator: "、").map { "\($0)。" } ?? ""
+        return "前にやった。\(rule)。\(detail)守れた \(kept) 回"
+    }
+
+    /// 空でない部分だけをつなぐ。全部空なら nil
+    private static func joined(_ parts: [String], separator: String) -> String? {
+        let filled = parts.filter { !$0.isEmpty }
+        return filled.isEmpty ? nil : filled.joined(separator: separator)
+    }
+
     /// 選んだことを、表示中の戒めに数える。やめる・寝かせるは表示中の戒めの「守れた」をそれぞれ 1 増やす。
     /// それでも買うは数を変えない。
     static func apply<Lesson: KeptCountable>(_ decision: BeforeBuyingDecision, to shown: [Lesson]) {
