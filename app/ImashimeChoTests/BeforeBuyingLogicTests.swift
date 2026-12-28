@@ -81,6 +81,26 @@ struct AppTabTests {
     }
 }
 
+/// 「次はこうする」だけの戒めでも、区切りの記号だけの行を出さない（#14）
+struct LessonHitTextTests {
+    @Test func カードの2行目は_空の部分を区切りごと省く() {
+        #expect(BeforeBuyingLogic.detailText(item: "マイク", whatHappened: "音が悪い") == "マイク：音が悪い")
+        #expect(BeforeBuyingLogic.detailText(item: "マイク", whatHappened: "") == "マイク")
+        #expect(BeforeBuyingLogic.detailText(item: "", whatHappened: "音が悪い") == "音が悪い")
+        #expect(BeforeBuyingLogic.detailText(item: "", whatHappened: "") == nil)
+    }
+
+    @Test func 読み上げも_空の部分を省く() {
+        func label(_ item: String, _ whatHappened: String) -> String {
+            BeforeBuyingLogic.hitAccessibilityLabel(rule: "有線を選ぶ", item: item, whatHappened: whatHappened, kept: 2)
+        }
+        #expect(label("マイク", "音が悪い") == "前にやった。有線を選ぶ。マイク、音が悪い。守れた 2 回")
+        #expect(label("マイク", "") == "前にやった。有線を選ぶ。マイク。守れた 2 回")
+        #expect(label("", "音が悪い") == "前にやった。有線を選ぶ。音が悪い。守れた 2 回")
+        #expect(label("", "") == "前にやった。有線を選ぶ。守れた 2 回")
+    }
+}
+
 @MainActor
 struct BeforeBuyingWithSwiftDataTests {
     @Test func 最初の1件を足すと_案内が消えてすぐ照合に出る() throws {
