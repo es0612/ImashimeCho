@@ -24,6 +24,8 @@ struct TriggerWordSplitTests {
 
     @Test func 照合で同じになる言葉は先に書いたほうだけ残す() {
         #expect(LessonDraft.splitTriggerWords("Bluetooth、bluetooth、ＢＬＵＥＴＯＯＴＨ、マイク") == ["Bluetooth", "マイク"])
+        // ひらがなとカタカナ、語の終わりの「ー」の違いも、照合と同じく 1 つにまとめる（#11）
+        #expect(LessonDraft.splitTriggerWords("スピーカー、すぴーか、スピーカ、イヤホン") == ["スピーカー", "イヤホン"])
     }
 }
 
