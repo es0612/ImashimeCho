@@ -122,9 +122,9 @@ const rules=[
 ];
 const $=i=>document.getElementById(i);
 const h=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const norm=s=>s.toLowerCase().replace(/\s/g,"");
+const norm=s=>{let t=s.normalize("NFKC").toLowerCase().replace(/\s/g,"").replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));while(t.endsWith("ー")&&t.length>3)t=t.slice(0,-1);return t};
 let shown=[];
-const match=()=>{const q=norm($("q").value);shown=rules.filter(r=>r.keys.some(k=>q.includes(norm(k))));
+const match=()=>{const q=norm($("q").value);shown=rules.filter(r=>r.keys.some(k=>{const n=norm(k);return q.includes(n)||(q.length>=3&&n.includes(q))}));
  $("hits").innerHTML=shown.length?`<p class="small" style="margin:10px 0 0"><b style="color:var(--shu)">前の自分から ${shown.length} 件</b></p>`+shown.map(r=>`<div class="hit"><span class="stamp">前にやった</span><b>${h(r.rule)}</b><div class="why">${r.when}・${h(r.item)}：${h(r.what)}</div></div>`).join(""):`<div class="none">この物に関係する戒めは、まだありません。買ったあとで失敗したら「足す」から 1 行どうぞ。</div>`};
 const toast=(id,t)=>{const e=$(id);e.textContent=t;e.style.display="block"};
 $("q").addEventListener("input",match);match();

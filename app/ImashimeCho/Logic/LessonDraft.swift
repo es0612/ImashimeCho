@@ -36,7 +36,7 @@ struct LessonDraft: Equatable, Sendable {
     var triggerWords: [String] { Self.splitTriggerWords(triggerText) }
 
     /// 「、」「,」「，」と改行で区切り、前後の空白を除く。空の言葉は捨てる。
-    /// 照合で同じとみなす言葉（大文字小文字・全角半角・空白の違い）は、先に書いたほうだけを残す。
+    /// 照合で同じとみなす言葉（大文字小文字・全角半角・空白・ひらがなとカタカナ・語の終わりの「ー」の違い）は、先に書いたほうだけを残す。
     static func splitTriggerWords(_ text: String) -> [String] {
         var seen: Set<String> = []
         return text
