@@ -3,6 +3,8 @@ import SwiftUI
 /// 戒め 1 件の入力欄 4 つ。「戒めを足す」と、戒め帳で開いて直す画面の両方で使う。
 struct LessonFields: View {
     @Binding var draft: LessonDraft
+    /// 4 つの欄のどれかに書いている間は true。false にするとキーボードが閉じる（#25）
+    let isFocused: FocusState<Bool>.Binding
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -19,6 +21,7 @@ struct LessonFields: View {
                 .font(.subheadline.bold())
                 .foregroundStyle(TechoPalette.label)
             TextField(example, text: text, axis: .vertical)
+                .focused(isFocused)
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
@@ -26,5 +29,19 @@ struct LessonFields: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(TechoPalette.fieldBorder, lineWidth: 2))
                 .accessibilityLabel(title)
         }
+    }
+}
+
+extension View {
+    /// 書いている途中でもキーボードを閉じられるようにする。下へ引くか、キーボードの上の「閉じる」（#25、「買う前に」と同じ形）
+    func closableKeyboard(_ isFocused: FocusState<Bool>.Binding) -> some View {
+        scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("閉じる") { isFocused.wrappedValue = false }
+                        .accessibilityLabel("キーボードを閉じる")
+                }
+            }
     }
 }

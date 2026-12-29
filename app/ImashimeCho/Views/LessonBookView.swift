@@ -141,6 +141,7 @@ private struct LessonDetailView: View {
     @State private var draft: LessonDraft
     @State private var message: String? = nil
     @State private var isConfirmingDelete = false
+    @FocusState private var isFocused: Bool
 
     init(lesson: Lesson, onDelete: @escaping () -> Void) {
         self.lesson = lesson
@@ -155,7 +156,7 @@ private struct LessonDetailView: View {
                     LessonScore(kept: lesson.keptCount, broke: lesson.brokeCount)
                     wideButton("またやった（1 増やす）", fill: TechoPalette.shu, text: .white, action: recordBroke)
 
-                    LessonFields(draft: $draft)
+                    LessonFields(draft: $draft, isFocused: $isFocused)
 
                     if let message {
                         Text(message)
@@ -173,6 +174,7 @@ private struct LessonDetailView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
             }
+            .closableKeyboard($isFocused)
             .background(TechoPalette.background)
             .foregroundStyle(TechoPalette.ink)
             .navigationTitle("戒めを直す")

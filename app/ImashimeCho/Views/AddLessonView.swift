@@ -8,11 +8,12 @@ struct AddLessonView: View {
 
     @State private var draft = LessonDraft()
     @State private var message: String? = nil
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                LessonFields(draft: $draft)
+                LessonFields(draft: $draft, isFocused: $isFocused)
 
                 Button(action: save) {
                     Text("戒め帳に入れる")
@@ -37,6 +38,7 @@ struct AddLessonView: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
         }
+        .closableKeyboard($isFocused)
         .background(TechoPalette.background)
         .foregroundStyle(TechoPalette.ink)
         .navigationTitle("戒めを足す")
@@ -48,6 +50,8 @@ struct AddLessonView: View {
 
     /// 空のときに理由を出すため、ボタンは押せるままにして、ここで止める
     private func save() {
+        // 下のタブと、保存した知らせが見えるようにする（#25）
+        isFocused = false
         guard let lesson = draft.makeLesson(createdAt: .now) else {
             message = LessonDraft.missingRuleMessage
             return
