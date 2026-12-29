@@ -50,6 +50,56 @@ struct LessonMatcherTests {
         #expect(LessonMatcher.matching(input, in: [earphone, chair, mic]) == [earphone, mic])
     }
 
+    // MARK: - 逆向き・かなの違い・語の終わりの「ー」（#11）
+
+    @Test func 短く打っても_長いきっかけの言葉に含まれていれば合う() {
+        let wireless = StubLesson(name: "ワイヤレス", triggerWords: ["ワイヤレスイヤホン"])
+        #expect(LessonMatcher.matching("イヤホン", in: [wireless, chair]) == [wireless])
+        #expect(LessonMatcher.matching("チェア", in: all) == [chair])
+    }
+
+    @Test func 逆向きは3文字から_1から2文字は今までの向きだけ() {
+        let desk = StubLesson(name: "机", triggerWords: ["机"])
+        let keyboard = StubLesson(name: "キーボード", triggerWords: ["電動昇降机", "キーボード"])
+        #expect(LessonMatcher.matching("キ", in: [desk, keyboard]).isEmpty)
+        #expect(LessonMatcher.matching("キー", in: [desk, keyboard]).isEmpty)
+        #expect(LessonMatcher.matching("キーボ", in: [desk, keyboard]) == [keyboard])
+        // 1 文字の物は、きっかけの言葉が入力に含まれる向きだけで合う
+        #expect(LessonMatcher.matching("机", in: [desk, keyboard]) == [desk])
+    }
+
+    @Test func 逆向きの文字数は_そろえた後の入力で数える() {
+        let keyboard = StubLesson(name: "キーボード", triggerWords: ["キーボード"])
+        // 空白を除くと 2 文字
+        #expect(LessonMatcher.matching("ボ ー ", in: [keyboard]).isEmpty)
+        // 半角カナの濁点は 1 文字に数える（ｷｰﾎﾞ は 4 文字に見えるが 3 文字、ｰﾎﾞ は 2 文字）
+        #expect(LessonMatcher.matching("ｷｰﾎﾞ", in: [keyboard]) == [keyboard])
+        #expect(LessonMatcher.matching("ｰﾎﾞ", in: [keyboard]).isEmpty)
+    }
+
+    @Test func ひらがなとカタカナの違いは同じとみなす() {
+        #expect(LessonMatcher.matching("いやほん", in: all) == [earphone])
+        let gloves = StubLesson(name: "手ぶくろ", triggerWords: ["てぶくろ"])
+        #expect(LessonMatcher.matching("テブクロ", in: [gloves]) == [gloves])
+    }
+
+    @Test func 語の終わりの長音の違いは同じとみなす() {
+        let speaker = StubLesson(name: "スピーカー", triggerWords: ["スピーカー"])
+        #expect(LessonMatcher.matching("スピーカ", in: [speaker]) == [speaker])
+        #expect(LessonMatcher.matching("防水スピーカ", in: [speaker]) == [speaker])
+        let printer = StubLesson(name: "プリンタ", triggerWords: ["プリンタ"])
+        #expect(LessonMatcher.matching("プリンター", in: [printer]) == [printer])
+        // 途中の「ー」は残す
+        #expect(LessonMatcher.normalize("スピーカー") == "スピーカ")
+    }
+
+    @Test func 短い言葉の長音は外さない() {
+        let ski = StubLesson(name: "スキー", triggerWords: ["スキー"])
+        #expect(LessonMatcher.matching("スキンケア", in: [ski]).isEmpty)
+        #expect(LessonMatcher.matching("スキー板", in: [ski]) == [ski])
+        #expect(LessonMatcher.normalize("ー") == "ー")
+    }
+
     @Test func 合わない入力では空を返す() {
         #expect(LessonMatcher.matching("電動歯ブラシ", in: all).isEmpty)
     }
