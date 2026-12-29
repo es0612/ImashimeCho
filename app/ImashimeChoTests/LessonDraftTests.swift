@@ -66,6 +66,16 @@ struct LessonDraftTests {
     @Test func 次はこうするの改行は1行にまとめる() {
         #expect(LessonDraft(rule: "マイクは\n 有線を選ぶ\n").cleanedRule == "マイクは 有線を選ぶ")
     }
+
+    @Test func 改行キーで入った改行だけを見分ける() {
+        #expect(LessonDraft.isReturnKey(from: "マイク", to: "マイク\n"))
+        #expect(LessonDraft.isReturnKey(from: "", to: "\n"))
+        #expect(LessonDraft.isReturnKey(from: "有線を選ぶ", to: "有線\nを選ぶ")) // 途中で押したとき
+        #expect(LessonDraft.isReturnKey(from: "1 行目\n2 行目", to: "1 行目\n2 行目\n")) // 前からある改行は残す
+        #expect(!LessonDraft.isReturnKey(from: "マイク", to: "マイクは"))
+        #expect(!LessonDraft.isReturnKey(from: "マイク\n", to: "マイク"))
+        #expect(!LessonDraft.isReturnKey(from: "", to: "1 行目\n2 行目")) // 貼り付け
+    }
 }
 
 @MainActor

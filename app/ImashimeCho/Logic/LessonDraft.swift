@@ -21,6 +21,12 @@ struct LessonDraft: Equatable, Sendable {
     /// きっかけの言葉が無いまま保存したあとの一言
     static let savedWithoutTriggerMessage = "入れました。\(missingTriggerMessage)"
 
+    /// 改行キーが押されて、改行が 1 つだけ入ったか。貼り付けで入った改行や、ふつうの文字は当てはまらない（#25）
+    static func isReturnKey(from oldValue: String, to newValue: String) -> Bool {
+        func newlines(_ text: String) -> Int { text.filter(\.isNewline).count }
+        return newValue.count == oldValue.count + 1 && newlines(newValue) == newlines(oldValue) + 1
+    }
+
     /// 保存する「次はこうする」。改行は空白にして 1 行にする
     var cleanedRule: String {
         rule
