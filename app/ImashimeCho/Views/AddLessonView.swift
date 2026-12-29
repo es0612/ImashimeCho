@@ -38,7 +38,7 @@ struct AddLessonView: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
         }
-        .closableKeyboard($isFocused)
+        .scrollDismissesKeyboard(.interactively)
         .background(TechoPalette.background)
         .foregroundStyle(TechoPalette.ink)
         .navigationTitle("戒めを足す")

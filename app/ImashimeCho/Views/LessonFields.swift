@@ -22,6 +22,14 @@ struct LessonFields: View {
                 .foregroundStyle(TechoPalette.label)
             TextField(example, text: text, axis: .vertical)
                 .focused(isFocused)
+                .submitLabel(.done)
+                // 縦に伸びる欄は改行キーを押すと改行が入るので、入ったら戻して閉じる。
+                // キーボードの上に「閉じる」の帯を置くと、見えている「戒め帳に入れる」の前に重なって押せなくなる（#25）
+                .onChange(of: text.wrappedValue) { oldValue, newValue in
+                    guard LessonDraft.isReturnKey(from: oldValue, to: newValue) else { return }
+                    text.wrappedValue = oldValue
+                    isFocused.wrappedValue = false
+                }
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
@@ -29,19 +37,5 @@ struct LessonFields: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(TechoPalette.fieldBorder, lineWidth: 2))
                 .accessibilityLabel(title)
         }
-    }
-}
-
-extension View {
-    /// 書いている途中でもキーボードを閉じられるようにする。下へ引くか、キーボードの上の「閉じる」（#25、「買う前に」と同じ形）
-    func closableKeyboard(_ isFocused: FocusState<Bool>.Binding) -> some View {
-        scrollDismissesKeyboard(.interactively)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("閉じる") { isFocused.wrappedValue = false }
-                        .accessibilityLabel("キーボードを閉じる")
-                }
-            }
     }
 }

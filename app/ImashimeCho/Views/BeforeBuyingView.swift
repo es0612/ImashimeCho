@@ -79,10 +79,18 @@ struct BeforeBuyingView: View {
                 .padding(.vertical, 12)
             }
             // 戒めが 3 件出るとボタンがキーボードの裏に隠れるので、下へ引いても閉じられるようにする（#16）
-            .closableKeyboard($isInputFocused)
+            .scrollDismissesKeyboard(.interactively)
             .background(TechoPalette.background)
             .foregroundStyle(TechoPalette.ink)
             .navigationTitle("買う前に")
+            .toolbar {
+                // キーボードの上に「閉じる」を置き、やめる・寝かせる・それでも買うに届くようにする（#16、もやほり帳の「残す」と同じ形）
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("閉じる") { isInputFocused = false }
+                        .accessibilityLabel("キーボードを閉じる")
+                }
+            }
             #if DEBUG
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
