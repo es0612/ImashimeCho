@@ -141,7 +141,7 @@ private struct LessonDetailView: View {
     @State private var draft: LessonDraft
     @State private var message: String? = nil
     @State private var isConfirmingDelete = false
-    @FocusState private var isFocused: Bool
+    @FocusState private var focusedField: LessonFields.Field?
 
     init(lesson: Lesson, onDelete: @escaping () -> Void) {
         self.lesson = lesson
@@ -156,7 +156,7 @@ private struct LessonDetailView: View {
                     LessonScore(kept: lesson.keptCount, broke: lesson.brokeCount)
                     wideButton("またやった（1 増やす）", fill: TechoPalette.shu, text: .white, action: recordBroke)
 
-                    LessonFields(draft: $draft, isFocused: $isFocused)
+                    LessonFields(draft: $draft, focusedField: $focusedField)
 
                     if let message {
                         Text(message)
