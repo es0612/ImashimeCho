@@ -62,31 +62,27 @@ struct BeforeBuyingView: View {
             }
             // 戒めが 3 件出るとボタンがキーボードの裏に隠れるので、下へ引いても閉じられるようにする（#16）
             .scrollDismissesKeyboard(.interactively)
-            .background(TechoPalette.ai.color)
+            .background { TechoPalette.ai.color.ignoresSafeArea() }
             .foregroundStyle(TechoPalette.onAi.color)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // 書いている間は、出てきた戒めを見せるために引っこめる
                 if canDecide, !typeSize.isAccessibilitySize, !isInputFocused {
                     decisionPanel(shown: shown)
-                        .background(
-                            TechoPalette.background.color,
-                            in: UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
-                        )
+                        .background {
+                            // 下のタブの後ろまで続ける
+                            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
+                                .fill(TechoPalette.background.color)
+                                .ignoresSafeArea(edges: .bottom)
+                        }
                         .transition(.move(edge: .bottom))
+                } else if isInputFocused {
+                    closeKeyboardButton
                 }
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: canDecide && !isInputFocused)
             .navigationTitle("買う前に")
             .navigationBarTitleDisplayMode(.inline)
             .techoNavigationBar()
-            .toolbar {
-                // キーボードの上に「閉じる」を置き、やめる・寝かせる・それでも買うに届くようにする（#16、もやほり帳の「残す」と同じ形）
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("閉じる") { isInputFocused = false }
-                        .accessibilityLabel("キーボードを閉じる")
-                }
-            }
             #if DEBUG
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -100,6 +96,23 @@ struct BeforeBuyingView: View {
         .sensoryFeedback(.success, trigger: heldBackCount)
         // 前の失敗が出てきたら、手にも伝える
         .sensoryFeedback(trigger: shown.count) { old, new in new > old ? .impact(weight: .heavy) : nil }
+    }
+
+    /// やめる・寝かせる・それでも買うに届くように、キーボードのすぐ上に置く（#16、もやほり帳の「残す」と同じ形）
+    private var closeKeyboardButton: some View {
+        Button("閉じる") { isInputFocused = false }
+            .font(.subheadline.bold())
+            .foregroundStyle(TechoPalette.ink.color)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 44)
+            .background(TechoPalette.background.color, in: Capsule())
+            .contentShape(Capsule())
+            .buttonStyle(.plain)
+            .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
+            .padding(.trailing, 16)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityLabel("キーボードを閉じる")
     }
 
     // MARK: 聞く
@@ -177,11 +190,9 @@ struct BeforeBuyingView: View {
 
     private func matches(_ shown: [Lesson]) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text("待って。")
-                Text(BeforeBuyingLogic.matchSummary(count: shown.count))
-            }
-            .font(.title3.weight(.black))
+            Text("待って。\(BeforeBuyingLogic.matchSummary(count: shown.count))")
+                .font(.title3.weight(.black))
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, lesson in
                 LessonHitCard(lesson: lesson)
                     // ひもで下がった札らしく、1 枚ずつ少し傾ける

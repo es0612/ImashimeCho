@@ -19,14 +19,20 @@ struct ContentView: View {
                 .tabItem { label(.lessonBook) }
                 .tag(AppTab.lessonBook)
         }
-        .tint(TechoPalette.shu.color)
-        // 色は明るい表示の 1 組だけなので、ダークモードの端末でも明るく出す
-        .preferredColorScheme(.light)
+        .tint((selectedTab.isNavy ? TechoPalette.ribbonOnAi : TechoPalette.shu).color)
+        // 色は 1 組だけなので、端末の設定ではなく画面の地に合わせる。
+        // 紺の「買う前に」は暗い表示にして、時計の行・キーボード・下のタブを紺になじませる
+        .preferredColorScheme(selectedTab.isNavy ? .dark : .light)
     }
 
     private func label(_ tab: AppTab) -> some View {
         Label(tab.title, systemImage: tab.systemImage)
     }
+}
+
+private extension AppTab {
+    /// 地が紺の画面か
+    var isNavy: Bool { self == .beforeBuying }
 }
 
 #if DEBUG

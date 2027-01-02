@@ -44,9 +44,8 @@ struct LessonBookView: View {
             .padding(.top, 16)
             .padding(.bottom, 24)
         }
-        .background(TechoPalette.background.color)
+        .background { TechoPalette.background.color.ignoresSafeArea() }
         .foregroundStyle(TechoPalette.ink.color)
-        .techoNavigationBar()
         .navigationTitle("戒め帳")
         .sheet(item: $openedLesson, onDismiss: deleteChosenLesson) { lesson in
             LessonDetailView(lesson: lesson) { lessonToDelete = lesson }
@@ -124,6 +123,8 @@ private struct LessonScore: View {
     private var counts: some View {
         KeptMarks(kept: kept)
         Text("またやった \(broke)")
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(TechoPalette.shu.color)
     }
 }
@@ -167,9 +168,8 @@ private struct LessonDetailView: View {
                 .padding(.vertical, 16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(TechoPalette.background.color)
+            .background { TechoPalette.background.color.ignoresSafeArea() }
             .foregroundStyle(TechoPalette.ink.color)
-            .techoNavigationBar()
             .navigationTitle("戒めを直す")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

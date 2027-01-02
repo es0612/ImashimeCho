@@ -99,9 +99,10 @@ struct DoneBeforeStamp: View {
         Text("前に\nやった")
             .font(.footnote.weight(.black))
             .multilineTextAlignment(.center)
+            .lineLimit(2)
             .minimumScaleFactor(0.5)
             .foregroundStyle(TechoPalette.shu.color)
-            .padding(6)
+            .padding(size * 0.15)
             .frame(width: size, height: size)
             .overlay(Circle().strokeBorder(TechoPalette.shu.color, lineWidth: 3))
             .rotationEffect(.degrees(11))
@@ -120,18 +121,35 @@ struct KeptMarks: View {
     private static let limit = 5
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text("守れた \(kept)")
-                .font(.subheadline.weight(.heavy))
-            HStack(spacing: 4) {
-                ForEach(0..<min(kept, Self.limit), id: \.self) { _ in
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.subheadline)
-                }
+        // 大きい文字で横に入らないときは、印を下の行に送る
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                count
+                marks
             }
-            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                count
+                marks
+            }
         }
         .foregroundStyle(TechoPalette.ai.color)
+    }
+
+    private var count: some View {
+        Text("守れた \(kept)")
+            .font(.subheadline.weight(.heavy))
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var marks: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<min(kept, Self.limit), id: \.self) { _ in
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.subheadline)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -259,7 +277,7 @@ struct TechoMessage: View {
 }
 
 extension View {
-    /// 上の帯を紺にして、時計の行と題名を白くする。3 つのタブで共通
+    /// 上の帯を紺にして、題名を白くする（地が紺の「買う前に」だけ）
     func techoNavigationBar() -> some View {
         toolbarBackground(TechoPalette.ai.color, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)

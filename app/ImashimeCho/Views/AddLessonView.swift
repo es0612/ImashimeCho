@@ -63,10 +63,9 @@ struct AddLessonView: View {
                 revealSaveButton(proxy)
             }
         }
-        .background(TechoPalette.background.color)
+        .background { TechoPalette.background.color.ignoresSafeArea() }
         .foregroundStyle(TechoPalette.ink.color)
         .navigationTitle("戒めを足す")
-        .techoNavigationBar()
         .onChange(of: draft) { _, newValue in
             // 次を書き始めたら前の一言は消す（保存して空にしたときは残す）
             if newValue != LessonDraft() { message = nil }
