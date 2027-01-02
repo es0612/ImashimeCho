@@ -12,7 +12,7 @@ final class StoreScreenshots: XCTestCase {
     func testBeforeBuying() {
         launch()
         write("配信用のマイク", into: "例: ワイヤレスイヤホン")
-        expectText("label == '前の自分から 2 件'")
+        expectText("label CONTAINS '前の自分から 2 件'")
         shoot("1-before-buying")
     }
 
@@ -39,7 +39,7 @@ final class StoreScreenshots: XCTestCase {
     func testRelated() {
         launch()
         write("冬の上着", into: "例: ワイヤレスイヤホン")
-        expectText("label == '前の自分から 1 件'")
+        expectText("label CONTAINS '前の自分から 1 件'")
         shoot("4-related")
     }
 

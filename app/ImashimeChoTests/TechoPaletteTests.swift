@@ -21,6 +21,8 @@ struct TechoPaletteTests {
         Pair(name: "守れた/荷札", front: TechoPalette.ai, back: TechoPalette.card),
         Pair(name: "判子/荷札", front: TechoPalette.shu, back: TechoPalette.card),
         Pair(name: "白/朱のボタン", front: TechoPalette.onShu, back: TechoPalette.shu),
+        Pair(name: "白/深い紺の台", front: TechoPalette.onAi, back: TechoPalette.aiDeep),
+        Pair(name: "朱のボタン/深い紺の台", front: TechoPalette.shu, back: TechoPalette.aiDeep, minimum: 3),
         Pair(name: "朱の線/紺", front: TechoPalette.ribbonOnAi, back: TechoPalette.ai, minimum: 3),
     ]
 

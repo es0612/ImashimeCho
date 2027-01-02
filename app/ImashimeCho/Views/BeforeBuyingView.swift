@@ -71,18 +71,27 @@ struct BeforeBuyingView: View {
                         .background {
                             // 下のタブの後ろまで続ける
                             UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
-                                .fill(TechoPalette.background.color)
+                                .fill(TechoPalette.aiDeep.color)
                                 .ignoresSafeArea(edges: .bottom)
                         }
                         .transition(.move(edge: .bottom))
-                } else if isInputFocused {
-                    closeKeyboardButton
                 }
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: canDecide && !isInputFocused)
             .navigationTitle("買う前に")
             .navigationBarTitleDisplayMode(.inline)
             .techoNavigationBar()
+            // やめる・寝かせる・それでも買うに届くように、キーボードを閉じるボタンを右上に出す（#16）。
+            // キーボードのすぐ上に置くと、出てきた戒めの判子に重なる
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if isInputFocused {
+                        Button("閉じる") { isInputFocused = false }
+                            .tint(TechoPalette.onAi.color)
+                            .accessibilityLabel("キーボードを閉じる")
+                    }
+                }
+            }
             #if DEBUG
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -96,23 +105,6 @@ struct BeforeBuyingView: View {
         .sensoryFeedback(.success, trigger: heldBackCount)
         // 前の失敗が出てきたら、手にも伝える
         .sensoryFeedback(trigger: shown.count) { old, new in new > old ? .impact(weight: .heavy) : nil }
-    }
-
-    /// やめる・寝かせる・それでも買うに届くように、キーボードのすぐ上に置く（#16、もやほり帳の「残す」と同じ形）
-    private var closeKeyboardButton: some View {
-        Button("閉じる") { isInputFocused = false }
-            .font(.subheadline.bold())
-            .foregroundStyle(TechoPalette.ink.color)
-            .padding(.horizontal, 20)
-            .frame(minHeight: 44)
-            .background(TechoPalette.background.color, in: Capsule())
-            .contentShape(Capsule())
-            .buttonStyle(.plain)
-            .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
-            .padding(.trailing, 16)
-            .padding(.bottom, 8)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .accessibilityLabel("キーボードを閉じる")
     }
 
     // MARK: 聞く
@@ -216,15 +208,15 @@ struct BeforeBuyingView: View {
         .padding(.horizontal, 20)
         .padding(.top, 20)
         .padding(.bottom, 12)
-        .background(typeSize.isAccessibilitySize ? TechoPalette.background.color : .clear)
+        .background(typeSize.isAccessibilitySize ? TechoPalette.aiDeep.color : .clear)
     }
 
     @ViewBuilder
     private func otherButtons(shown: [Lesson]) -> some View {
         Button("寝かせる") { decide(.wait, shown: shown) }
-            .buttonStyle(TechoButtonStyle(kind: .outline))
+            .buttonStyle(TechoButtonStyle(kind: .outline, isOnNavy: true))
         Button("それでも買う") { decide(.buyAnyway, shown: shown) }
-            .buttonStyle(TechoButtonStyle(kind: .plain))
+            .buttonStyle(TechoButtonStyle(kind: .plain, isOnNavy: true))
     }
 
     private func decide(_ decision: BeforeBuyingDecision, shown: [Lesson]) {

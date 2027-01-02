@@ -240,19 +240,23 @@ struct TechoButtonStyle: ButtonStyle {
     }
 
     var kind: Kind = .primary
+    /// 紺の上に置くか
+    var isOnNavy = false
+
+    private var inkTone: TechoTone { isOnNavy ? TechoPalette.onAi : TechoPalette.ink }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(kind == .primary ? .title3.weight(.black) : .headline)
             .underline(kind == .plain)
             .multilineTextAlignment(.center)
-            .foregroundStyle((kind == .primary ? TechoPalette.onShu : TechoPalette.ink).color)
+            .foregroundStyle((kind == .primary ? TechoPalette.onShu : inkTone).color)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: kind == .primary ? 60 : 52)
             .background {
                 switch kind {
                 case .primary: Capsule().fill(TechoPalette.shu.color)
-                case .outline: Capsule().strokeBorder(TechoPalette.ai.color, lineWidth: 2.5)
+                case .outline: Capsule().strokeBorder((isOnNavy ? TechoPalette.onAi : TechoPalette.ai).color, lineWidth: 2.5)
                 case .plain: Color.clear
                 }
             }

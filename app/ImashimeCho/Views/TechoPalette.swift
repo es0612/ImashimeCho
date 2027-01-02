@@ -22,6 +22,8 @@ enum TechoPalette {
     static let ai = TechoTone(0x263F6A)
     static let onAi = TechoTone(0xFFFFFF)
     static let onAiSoft = TechoTone(0xD5DEEF)
+    /// 選ぶボタンを置く台。下のタブ（暗い表示）が読めるように、生成りでなく深い紺にする
+    static let aiDeep = TechoTone(0x13213F)
     /// 紺の上の朱の線
     static let ribbonOnAi = TechoTone(0xFF7A5E)
 
