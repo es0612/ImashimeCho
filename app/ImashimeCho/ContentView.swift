@@ -19,7 +19,7 @@ struct ContentView: View {
                 .tabItem { label(.lessonBook) }
                 .tag(AppTab.lessonBook)
         }
-        .tint(TechoPalette.shu)
+        .tint(TechoPalette.shu.color)
         // 色は明るい表示の 1 組だけなので、ダークモードの端末でも明るく出す
         .preferredColorScheme(.light)
     }

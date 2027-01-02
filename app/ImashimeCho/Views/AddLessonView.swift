@@ -23,21 +23,13 @@ struct AddLessonView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 20) {
                     LessonFields(draft: $draft, focusedField: $focusedField) { field, position in
                         fieldPositions[field] = position
                     }
 
-                    Button(action: save) {
-                        Text("戒め帳に入れる")
-                            .font(.body.bold())
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .padding(.horizontal, 6)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.ai))
-                    }
-                    .buttonStyle(.plain)
+                    Button("戒め帳に入れる", action: save)
+                        .buttonStyle(TechoButtonStyle())
                     .id(Self.saveButtonID)
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.frame(in: .named(LessonFields.positionSpace)).maxY
@@ -47,17 +39,10 @@ struct AddLessonView: View {
                         if scrollTarget == .saveButton { scrollToSaveButton(proxy) }
                     }
 
-                    if let message {
-                        Text(message)
-                            .font(.subheadline)
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.ink))
-                    }
+                    if let message { TechoMessage(text: message) }
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
                 .coordinateSpace(name: LessonFields.positionSpace)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -78,9 +63,10 @@ struct AddLessonView: View {
                 revealSaveButton(proxy)
             }
         }
-        .background(TechoPalette.background)
-        .foregroundStyle(TechoPalette.ink)
+        .background(TechoPalette.background.color)
+        .foregroundStyle(TechoPalette.ink.color)
         .navigationTitle("戒めを足す")
+        .techoNavigationBar()
         .onChange(of: draft) { _, newValue in
             // 次を書き始めたら前の一言は消す（保存して空にしたときは残す）
             if newValue != LessonDraft() { message = nil }

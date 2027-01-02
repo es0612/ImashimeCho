@@ -15,20 +15,20 @@ struct LessonBookView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 16) {
                 if lessons.isEmpty {
-                    Text(LessonBook.emptyMessage)
-                        .foregroundStyle(TechoPalette.subInk)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
+                    TagCard(ground: TechoPalette.background) {
+                        Text(LessonBook.emptyMessage)
+                            .font(.headline)
+                    }
                 } else {
-                    Text(LessonBook.countText(lessons.count))
-                        .font(.subheadline.bold())
-                        .foregroundStyle(TechoPalette.label)
-                    Text("守れた＝買う前に出てきて、やめた・寝かせた回数")
-                        .font(.footnote)
-                        .foregroundStyle(TechoPalette.subInk)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(LessonBook.countText(lessons.count))
+                            .font(.title3.weight(.black))
+                        Text("守れた＝買う前に出てきて、やめた・寝かせた回数")
+                            .font(.subheadline)
+                            .foregroundStyle(TechoPalette.subInk.color)
+                    }
                 }
 
                 ForEach(lessons) { lesson in
@@ -40,11 +40,13 @@ struct LessonBookView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
         }
-        .background(TechoPalette.background)
-        .foregroundStyle(TechoPalette.ink)
+        .background(TechoPalette.background.color)
+        .foregroundStyle(TechoPalette.ink.color)
+        .techoNavigationBar()
         .navigationTitle("戒め帳")
         .sheet(item: $openedLesson, onDismiss: deleteChosenLesson) { lesson in
             LessonDetailView(lesson: lesson) { lessonToDelete = lesson }
@@ -74,26 +76,24 @@ private struct LessonBookRow: View {
     var body: some View {
         let whenAndItem = LessonBook.whenAndItem(createdAt: lesson.createdAt, item: lesson.item)
 
-        VStack(alignment: .leading, spacing: 6) {
-            Text(lesson.rule)
-                .font(.headline)
-            Text(whenAndItem)
-                .font(.footnote)
-                .foregroundStyle(TechoPalette.subInk)
-            LessonScore(kept: lesson.keptCount, broke: lesson.brokeCount)
-            if !lesson.triggerWords.isEmpty {
-                Text("きっかけ: \(lesson.triggerWords.joined(separator: "、"))")
-                    .font(.footnote)
-                    .foregroundStyle(TechoPalette.label)
+        TagCard(ground: TechoPalette.background) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(lesson.rule)
+                    .font(.title3.weight(.black))
+                Text(whenAndItem)
+                    .font(.subheadline)
+                    .foregroundStyle(TechoPalette.subInk.color)
+                LessonScore(kept: lesson.keptCount, broke: lesson.brokeCount)
+                if !lesson.triggerWords.isEmpty {
+                    Text("きっかけ: \(lesson.triggerWords.joined(separator: "、"))")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(TechoPalette.subInk.color)
+                }
             }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
-        .contentShape(RoundedRectangle(cornerRadius: 14))
+        .contentShape(TagShape())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LessonBook.accessibilityLabel(
             rule: lesson.rule,
@@ -117,15 +117,14 @@ private struct LessonScore: View {
             HStack(spacing: 14) { counts }
             VStack(alignment: .leading, spacing: 2) { counts }
         }
-        .font(.subheadline.bold())
+        .font(.subheadline.weight(.heavy))
     }
 
     @ViewBuilder
     private var counts: some View {
-        Text("守れた \(kept)")
-            .foregroundStyle(TechoPalette.ok)
+        KeptMarks(kept: kept)
         Text("またやった \(broke)")
-            .foregroundStyle(TechoPalette.shu)
+            .foregroundStyle(TechoPalette.shu.color)
     }
 }
 
@@ -152,31 +151,25 @@ private struct LessonDetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 20) {
                     LessonScore(kept: lesson.keptCount, broke: lesson.brokeCount)
-                    wideButton("またやった（1 増やす）", fill: TechoPalette.shu, text: .white, action: recordBroke)
+                    Button("またやった（1 増やす）", action: recordBroke)
+                        .buttonStyle(TechoButtonStyle())
 
                     LessonFields(draft: $draft, focusedField: $focusedField)
 
-                    if let message {
-                        Text(message)
-                            .font(.subheadline)
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.ink))
-                    }
+                    if let message { TechoMessage(text: message) }
 
-                    wideButton("この戒めを消す", fill: TechoPalette.neutral, text: TechoPalette.ink) {
-                        isConfirmingDelete = true
-                    }
+                    Button("この戒めを消す") { isConfirmingDelete = true }
+                        .buttonStyle(TechoButtonStyle(kind: .plain))
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(TechoPalette.background)
-            .foregroundStyle(TechoPalette.ink)
+            .background(TechoPalette.background.color)
+            .foregroundStyle(TechoPalette.ink.color)
+            .techoNavigationBar()
             .navigationTitle("戒めを直す")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -199,19 +192,6 @@ private struct LessonDetailView: View {
         }
         // 直している途中で、下に払って閉じて消えないようにする
         .interactiveDismissDisabled(draft != LessonDraft(lesson: lesson))
-    }
-
-    private func wideButton(_ title: String, fill: Color, text: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.body.bold())
-                .foregroundStyle(text)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 12).fill(fill))
-        }
-        .buttonStyle(.plain)
     }
 
     private func recordBroke() {

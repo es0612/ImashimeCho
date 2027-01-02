@@ -38,8 +38,13 @@ enum BeforeBuyingLogic {
     /// 入力欄の下に何を出すか。戒めが 0 件なら、何を入れても合わないので、入力に関係なく案内を出す
     static func guidance(lessonCount: Int, input: String, shownCount: Int) -> BeforeBuyingGuidance {
         if lessonCount == 0 { return .addFirstLesson }
-        if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .nothing }
+        if !canDecide(input: input) { return .nothing }
         return shownCount == 0 ? .noMatch : .matches
+    }
+
+    /// やめる・寝かせる・それでも買うを選べるか。何を買うか入れるまでは選ぶものが無い
+    static func canDecide(input: String) -> Bool {
+        !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// 合った件数の見出し（例「前の自分から 2 件」）

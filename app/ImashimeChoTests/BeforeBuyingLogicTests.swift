@@ -44,6 +44,12 @@ struct BeforeBuyingLogicTests {
         #expect(chair.keptCount == 0)
     }
 
+    @Test func 買う物を入れるまでは選ばせない() {
+        #expect(!BeforeBuyingLogic.canDecide(input: ""))
+        #expect(!BeforeBuyingLogic.canDecide(input: " \n"))
+        #expect(BeforeBuyingLogic.canDecide(input: "マイク"))
+    }
+
     @Test func 合った件数の見出しと_合わないときの一言() {
         #expect(BeforeBuyingLogic.matchSummary(count: 2) == "前の自分から 2 件")
         #expect(BeforeBuyingLogic.noMatchMessage == "この物に関係する戒めは、まだありません")

@@ -20,69 +20,65 @@ struct BeforeBuyingView: View {
         self.onAddLesson = onAddLesson
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// やめた・寝かせた回数（手ざわりを返すきっかけ）
+    @State private var heldBackCount = 0
+
     var body: some View {
         let shown = LessonMatcher.matching(input, in: lessons)
+        let guidance = BeforeBuyingLogic.guidance(lessonCount: lessons.count, input: input, shownCount: shown.count)
+        // 何を買うか入れるまでは、選ぶものが無いので出さない
+        let canDecide = BeforeBuyingLogic.canDecide(input: input)
 
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("何を買おうとしている？")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(TechoPalette.label)
-                        TextField("例: ワイヤレスイヤホン", text: $input)
-                            .focused($isInputFocused)
-                            .submitLabel(.done)
-                            .textFieldStyle(.plain)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.card))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(TechoPalette.fieldBorder, lineWidth: 2))
-                            .onChange(of: input) { _, newValue in
-                                // 次の物を打ち始めたら、前の結果の一言は消す（選んだあとに空にしたときは残す）
-                                if !newValue.isEmpty { resultMessage = nil }
-                            }
-                    }
+                VStack(alignment: .leading, spacing: 20) {
+                    question
 
-                    switch BeforeBuyingLogic.guidance(lessonCount: lessons.count, input: input, shownCount: shown.count) {
+                    if let resultMessage { result(resultMessage) }
+
+                    switch guidance {
                     case .addFirstLesson:
-                        firstLessonCard
+                        firstLesson
                     case .nothing:
-                        EmptyView()
+                        if resultMessage == nil { waiting }
                     case .noMatch:
                         Text(BeforeBuyingLogic.noMatchMessage)
-                            .foregroundStyle(TechoPalette.subInk)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(14)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
+                            .font(.headline)
                     case .matches:
-                        Text(BeforeBuyingLogic.matchSummary(count: shown.count))
-                            .font(.subheadline.bold())
-                            .foregroundStyle(TechoPalette.shu)
-                        ForEach(shown) { lesson in
-                            LessonHitCard(lesson: lesson)
-                        }
+                        matches(shown)
                     }
 
-                    actions(shown: shown)
-
-                    if let resultMessage {
-                        Text(resultMessage)
-                            .font(.subheadline)
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.ink))
+                    // 特大の文字では下に固定すると戒めが見えなくなるので、中身の最後に置く
+                    if canDecide, typeSize.isAccessibilitySize {
+                        decisionPanel(shown: shown)
+                            .clipShape(RoundedRectangle(cornerRadius: 32))
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
             // 戒めが 3 件出るとボタンがキーボードの裏に隠れるので、下へ引いても閉じられるようにする（#16）
             .scrollDismissesKeyboard(.interactively)
-            .background(TechoPalette.background)
-            .foregroundStyle(TechoPalette.ink)
+            .background(TechoPalette.ai.color)
+            .foregroundStyle(TechoPalette.onAi.color)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // 書いている間は、出てきた戒めを見せるために引っこめる
+                if canDecide, !typeSize.isAccessibilitySize, !isInputFocused {
+                    decisionPanel(shown: shown)
+                        .background(
+                            TechoPalette.background.color,
+                            in: UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
+                        )
+                        .transition(.move(edge: .bottom))
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(duration: 0.35), value: canDecide && !isInputFocused)
             .navigationTitle("買う前に")
+            .navigationBarTitleDisplayMode(.inline)
+            .techoNavigationBar()
             .toolbar {
                 // キーボードの上に「閉じる」を置き、やめる・寝かせる・それでも買うに届くようにする（#16、もやほり帳の「残す」と同じ形）
                 ToolbarItemGroup(placement: .keyboard) {
@@ -101,56 +97,123 @@ struct BeforeBuyingView: View {
             }
             #endif
         }
+        .sensoryFeedback(.success, trigger: heldBackCount)
+        // 前の失敗が出てきたら、手にも伝える
+        .sensoryFeedback(trigger: shown.count) { old, new in new > old ? .impact(weight: .heavy) : nil }
+    }
+
+    // MARK: 聞く
+
+    private var question: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("何を買おうとしている？")
+                .font(.headline)
+            TextField(
+                "例: ワイヤレスイヤホン",
+                text: $input,
+                prompt: Text("例: ワイヤレスイヤホン").foregroundStyle(TechoPalette.onAiSoft.color.opacity(0.75))
+            )
+            .focused($isInputFocused)
+            .submitLabel(.done)
+            .textFieldStyle(.plain)
+            .font(.title.weight(.black))
+            .minimumScaleFactor(0.6)
+            .tint(TechoPalette.ribbonOnAi.color)
+            .frame(minHeight: 52)
+            .onChange(of: input) { _, newValue in
+                // 次の物を打ち始めたら、前の結果の一言は消す（選んだあとに空にしたときは残す）
+                if !newValue.isEmpty { resultMessage = nil }
+            }
+            Capsule()
+                .fill(TechoPalette.ribbonOnAi.color)
+                .frame(height: 4)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { isInputFocused = true }
+    }
+
+    /// まだ何も入れていないとき
+    private var waiting: some View {
+        VStack(spacing: 20) {
+            BagView(size: 176)
+            Text("買いたい物を入れると、\n前の自分の戒めが出ます")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 32)
     }
 
     /// 戒めがまだ 1 件も無いときの案内
-    private var firstLessonCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var firstLesson: some View {
+        VStack(spacing: 20) {
+            BagView(size: 144)
             Text(BeforeBuyingLogic.firstLessonMessage)
+                .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(action: onAddLesson) {
-                Text(AppTab.addLesson.title)
-                    .font(.body.bold())
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .padding(.horizontal, 6)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.shu))
-            }
-            .buttonStyle(.plain)
+            Button(AppTab.addLesson.title, action: onAddLesson)
+                .buttonStyle(TechoButtonStyle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
     }
 
-    /// やめる・寝かせる・それでも買う。大きい文字では縦に並べる
-    private func actions(shown: [Lesson]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { actionButtons(shown: shown) }
-            VStack(spacing: 8) { actionButtons(shown: shown) }
+    /// 選んだあとの一言。やめた・寝かせたときは、リボンを結んだ袋がはねる
+    private func result(_ message: String) -> some View {
+        VStack(spacing: 16) {
+            if heldBackCount > 0, input.isEmpty {
+                PoppingBag(size: 144).id(heldBackCount)
+            }
+            Text(message)
+                .font(.title3.weight(.black))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
+    }
+
+    // MARK: 前の自分の戒め
+
+    private func matches(_ shown: [Lesson]) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text("待って。")
+                Text(BeforeBuyingLogic.matchSummary(count: shown.count))
+            }
+            .font(.title3.weight(.black))
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, lesson in
+                LessonHitCard(lesson: lesson)
+                    // ひもで下がった札らしく、1 枚ずつ少し傾ける
+                    .rotationEffect(.degrees(typeSize.isAccessibilitySize ? 0 : (index.isMultiple(of: 2) ? -1 : 0.8)))
+            }
+        }
+    }
+
+    // MARK: 選ぶ
+
+    /// やめる・寝かせる・それでも買う。大きい文字では縦に並べる
+    private func decisionPanel(shown: [Lesson]) -> some View {
+        VStack(spacing: 8) {
+            Button("やめる") { decide(.stop, shown: shown) }
+                .buttonStyle(TechoButtonStyle())
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { otherButtons(shown: shown) }
+                VStack(spacing: 8) { otherButtons(shown: shown) }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 12)
+        .background(typeSize.isAccessibilitySize ? TechoPalette.background.color : .clear)
     }
 
     @ViewBuilder
-    private func actionButtons(shown: [Lesson]) -> some View {
-        decisionButton("やめる", decision: .stop, shown: shown, fill: TechoPalette.ok, text: .white)
-        decisionButton("寝かせる", decision: .wait, shown: shown, fill: TechoPalette.neutral, text: TechoPalette.ink)
-        decisionButton("それでも買う", decision: .buyAnyway, shown: shown, fill: TechoPalette.ai, text: .white)
-    }
-
-    private func decisionButton(_ title: String, decision: BeforeBuyingDecision, shown: [Lesson], fill: Color, text: Color) -> some View {
-        Button {
-            decide(decision, shown: shown)
-        } label: {
-            Text(title)
-                .font(.body.bold())
-                .foregroundStyle(text)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 12).fill(fill))
-        }
-        .buttonStyle(.plain)
+    private func otherButtons(shown: [Lesson]) -> some View {
+        Button("寝かせる") { decide(.wait, shown: shown) }
+            .buttonStyle(TechoButtonStyle(kind: .outline))
+        Button("それでも買う") { decide(.buyAnyway, shown: shown) }
+            .buttonStyle(TechoButtonStyle(kind: .plain))
     }
 
     private func decide(_ decision: BeforeBuyingDecision, shown: [Lesson]) {
@@ -160,62 +223,58 @@ struct BeforeBuyingView: View {
         let message = BeforeBuyingLogic.message(for: decision, shownCount: shown.count)
         if BeforeBuyingLogic.clearsInput(after: decision) {
             input = ""
+            heldBackCount += 1
         }
         resultMessage = message
     }
 }
 
-/// 合った戒め 1 件。「前にやった」の印を付ける
+/// 合った戒め 1 件の荷札。「前にやった」の判子を押す
 private struct LessonHitCard: View {
     let lesson: Lesson
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("前にやった")
-                .font(.caption.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 2)
-                .background(RoundedRectangle(cornerRadius: 8).fill(TechoPalette.shu))
-                .rotationEffect(.degrees(3))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            Text(lesson.rule)
-                .font(.headline)
+        TagCard(ground: TechoPalette.ai) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+            layout {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(lesson.rule)
+                        .font(.title3.weight(.black))
+                    if let detail = BeforeBuyingLogic.detailText(item: lesson.item, whatHappened: lesson.whatHappened) {
+                        Text(detail)
+                            .font(.subheadline)
+                            .foregroundStyle(TechoPalette.subInk.color)
+                    }
+                    KeptMarks(kept: lesson.keptCount)
+                }
                 .fixedSize(horizontal: false, vertical: true)
-            if let detail = BeforeBuyingLogic.detailText(item: lesson.item, whatHappened: lesson.whatHappened) {
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(TechoPalette.subInk)
-                    .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                DoneBeforeStamp()
             }
-            Text("守れた \(lesson.keptCount)")
-                .font(.footnote.bold())
-                .foregroundStyle(TechoPalette.ok)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(TechoPalette.card))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(TechoPalette.shu, lineWidth: 2))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(BeforeBuyingLogic.hitAccessibilityLabel(
             rule: lesson.rule, item: lesson.item, whatHappened: lesson.whatHappened, kept: lesson.keptCount
         ))
     }
 }
 
-/// 試作（docs/prototype.html）の色。紺（藍）と朱色、手帳ふうの生成り
-enum TechoPalette {
-    static let background = Color(red: 0xF7 / 255, green: 0xF4 / 255, blue: 0xEC / 255)
-    static let card = Color(red: 0xFF / 255, green: 0xFD / 255, blue: 0xF8 / 255)
-    static let ink = Color(red: 0x1B / 255, green: 0x22 / 255, blue: 0x33 / 255)
-    static let subInk = Color(red: 0x5A / 255, green: 0x60 / 255, blue: 0x70 / 255)
-    static let label = Color(red: 0x4A / 255, green: 0x51 / 255, blue: 0x60 / 255)
-    static let shu = Color(red: 0xD9 / 255, green: 0x45 / 255, blue: 0x2B / 255)
-    static let ai = Color(red: 0x26 / 255, green: 0x40 / 255, blue: 0x6B / 255)
-    static let ok = Color(red: 0x2F / 255, green: 0x8A / 255, blue: 0x5B / 255)
-    static let neutral = Color(red: 0xE4 / 255, green: 0xDF / 255, blue: 0xD2 / 255)
-    static let fieldBorder = Color(red: 0xCF / 255, green: 0xC7 / 255, blue: 0xB5 / 255)
+/// やめた・寝かせたときに、大きくはねる紙袋
+private struct PoppingBag: View {
+    let size: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasAppeared = false
+
+    var body: some View {
+        BagView(size: size)
+            .scaleEffect(hasAppeared || reduceMotion ? 1 : 0.5)
+            .onAppear {
+                withAnimation(.spring(duration: 0.55, bounce: 0.5)) { hasAppeared = true }
+            }
+    }
 }
 
 #if DEBUG

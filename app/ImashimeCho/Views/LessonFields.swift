@@ -15,7 +15,7 @@ struct LessonFields: View {
     static let positionSpace = "LessonFields.position"
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
             field(.item, "何を買った？", example: "例: 首かけの Bluetooth マイク", text: $draft.item)
             field(.whatHappened, "何が起きた？", example: "例: 配信で「前より音が悪い」と言われた", text: $draft.whatHappened)
             field(.rule, "次はこうする（1 行）", example: "例: マイクは有線を選ぶ", text: $draft.rule)
@@ -26,8 +26,7 @@ struct LessonFields: View {
     private func field(_ field: Field, _ title: String, example: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.subheadline.bold())
-                .foregroundStyle(TechoPalette.label)
+                .font(.subheadline.weight(.heavy))
             TextField(example, text: text, axis: .vertical)
                 .focused(focusedField, equals: field)
                 .submitLabel(.done)
@@ -39,10 +38,16 @@ struct LessonFields: View {
                     focusedField.wrappedValue = nil
                 }
                 .textFieldStyle(.plain)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 12).fill(TechoPalette.card))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(TechoPalette.fieldBorder, lineWidth: 2))
+                // 買う前に出てくるのは「次はこうする」なので、ここだけ大きく書く
+                .font(field == .rule ? .title3.weight(.black) : .body.weight(.medium))
+                .tint(TechoPalette.shu.color)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(TechoPalette.card.color, in: RoundedRectangle(cornerRadius: 16))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder((field == .rule ? TechoPalette.shu : TechoPalette.fieldBorder).color, lineWidth: 2)
+                }
                 .accessibilityLabel(title)
         }
         .id(field)
